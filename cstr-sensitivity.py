@@ -5,9 +5,9 @@
 #       extension: .py
 #       format_name: percent
 #       format_version: '1.3'
-#       jupytext_version: 1.19.5
+#       jupytext_version: 1.19.6
 #   kernelspec:
-#     display_name: Python 3
+#     display_name: chme5137
 #     language: python
 #     name: python3
 # ---
@@ -211,9 +211,40 @@ print(f'Base case: X = {X0:.3f}, T = {T0:.1f} K')
 # the conversion rise and then fall?
 
 # %%
+x_1 = []
+T_1 = []
+
+T_cool = np.arange(320, 401, 1)
+
+for Tc in T_cool:
+    params = dict(base, T_cool = Tc)
+    X, T = cstr_steady_state(**params)
+    x_1.append(X)
+    T_1.append(T)
+
+x_1 = np.array(x_1)
+T_1 = np.array(T_1)
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 5), sharex=True)
+ax1.plot(T_cool, x_1)
+ax1.set_ylabel('Conversion X')
+ax2.plot(T_cool, T_1)
+ax2.set_ylabel('Reactor T (K)')
+ax2.set_xlabel('Coolant T_cool (K)')
+
+for ax in (ax1, ax2):
+    ax.axvline(373, color='red', linestyle='--')
+    ax.axvspan(373, 400, color='gray', alpha=0.15)
+    
+ax1.text(375, 0.5, 'model extrapolation')
+
+valid = T_cool <= 373
+best_idx = np.argmax(x_1[valid])
+print(T_cool[valid][best_idx])
+print(x_1[valid][best_idx])
 
 # %% [markdown]
-# **Answer:**
+# **Answer: The highest conversion is at a coolant temperature of 367 K, with a conversion of about 0.732. As the coolant temperature increases, the reactor gets warmer and the reaction becomes faster, so the conversion increases. However, at higher temperatures, the equilibrium favors A more than B, so the conversion starts to decrease. This is why the conversion rises and then falls.**
 
 # %% [markdown]
 # **(c)** The available cooling water can be as cold as 320 K. Explain why the upper end of
@@ -222,7 +253,7 @@ print(f'Base case: X = {X0:.3f}, T = {T0:.1f} K')
 # convenient way to express that uncertainty?
 
 # %% [markdown]
-# **Answer:**
+# **Answer: The upper limit of 373 K is a physical limit because water boils at about 373 K at atmospheric pressure. Above this temperature, the cooling water would boil, so the model is no longer realistic. When log10_A changes by 0.3, A changes by about a factor of 2. A log scale is useful because it allows us to represent very large values and their uncertainties more easily.**
 
 # %% [markdown]
 # ## Task 2. Running the model on a sample, and local sensitivities
