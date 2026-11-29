@@ -283,15 +283,30 @@ print(f'First row: X = {X_first:.3f}, T = {T_first:.1f} K')
 
 # %%
 def run_model(sample):
-    """Return one conversion and reactor temperature per row."""
-    # Loop over the rows, call the model, and collect its two outputs.
-    # Return the two collections as NumPy arrays.
+    x_2 = []
+    T_2 = []
 
+    for row in sample:
+        X, T = cstr_steady_state(*row)
+        x_2.append(X)
+        T_2.append(T)
 
-# Test the first five rows and time the first 1000 here.
+    x_2 = np.array(x_2)
+    T_2 = np.array(T_2)
+
+    return x_2, T_2
+
+X5, T5 = run_model(test_sample[:5])
+print(f"Number of samples tested: {len(X5)}")
+print(f"First sample results: Conversion = {X5[0]:.4f} | Reactor temperature = {T5[0]:.2f} K")
+
+t0 = time.perf_counter()
+run_model(test_sample[:1000])
+dt = time.perf_counter() - t0
+print(f"1,000 runs: {dt:.3f} s | 10,000 est: {10*dt:.1f} s | 100,000 est: {100*dt:.1f} s")
 
 # %% [markdown]
-# **Answer:**
+# **Answer: The model was tested using 5 samples, and it returned 5 conversion and temperature values as expected. The first sample gave a conversion of 0.9032 and a reactor temperature of 377.58 K. Running 1,000 samples took about 0.252 seconds. Based on this, 10,000 runs would take about 2.5 seconds and 100,000 runs would take about 25.2 seconds. This shows that the model runs fast enough to handle a large number of samples.**
 
 # %% [markdown]
 # **(b) Local sensitivity.** At the base case, compute the normalised local sensitivity
@@ -311,9 +326,29 @@ def run_model(sample):
 # this measure? What does it say about `T_cool`?
 
 # %%
+delta = 0.01
+sens = []
+
+for name in problem['names']:
+    p_plus = dict(base)
+    p_minus = dict(base)
+    p_plus[name] *= (1 + delta)
+    p_minus[name] *= (1 - delta)
+
+    X_plus, _ = cstr_steady_state(**p_plus)
+    X_minus, _ = cstr_steady_state(**p_minus)
+
+    S = (np.log(X_plus) - np.log(X_minus)) / (2 * delta)
+
+    sens.append((name, S))
+
+sens.sort(key=lambda pair: abs(pair[1]), reverse=True)
+
+for name, S in sens:
+    print(f'{name:10s} {S:+.4f}')
 
 # %% [markdown]
-# **Answer:**
+# **Answer: The sensitivity analysis shows that activation energy (Ea) has the largest effect on conversion, with a sensitivity of -3.5289. This means that increasing Ea decreases the conversion. Enthalpy (dH) and log10_A also have a strong positive effect on conversion. Coolant temperature and feed temperature have smaller positive effects. Parameters such as U, area, and W_stir have very little effect on conversion compared to the other parameters.**
 
 # %% [markdown]
 # ## Task 3. Morris screening
