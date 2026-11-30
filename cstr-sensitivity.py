@@ -405,8 +405,26 @@ morris_plot.covariance_plot(ax, Si_morris)
 # %%
 from SALib.analyze import sobol as sobol_analyze
 
-# your code here
+sobol_X = sobol_sample.sample(problem, 1024, calc_second_order=True, seed=2026)
+print("Total model runs:", len(sobol_X))
 
+sobol_Y, sobol_T = run_model(sobol_X)
+Si_sobol = sobol_analyze.analyze(problem, sobol_Y, calc_second_order=True, seed=2026)
+
+order = np.argsort(Si_sobol['ST'])[::-1]
+for i in order:
+    print(f"{problem['names'][i]:10s} S1={Si_sobol['S1'][i]:+.4f}  ST={Si_sobol['ST'][i]:.4f}")
+
+for i in range(problem['num_vars']):
+    for j in range(i + 1, problem['num_vars']):
+        if Si_sobol['S2'][i, j] > 0.02:
+            print(f"{problem['names'][i]} x {problem['names'][j]}: S2={Si_sobol['S2'][i, j]:.4f}")
+
+i = problem['names'].index('dH')
+j = problem['names'].index('tau')
+S2 = Si_sobol['S2'][i, j]
+conf = Si_sobol['S2_conf'][i, j]
+print(f"\nLargest S2 (dH x tau): {S2:.4f} +/- {conf:.4f} -> [{S2 - conf:.4f}, {S2 + conf:.4f}]")
 
 # %% [markdown]
 # **(b)** Answer in words:
@@ -423,7 +441,14 @@ from SALib.analyze import sobol as sobol_analyze
 # %%
 
 # %% [markdown]
-# **Answer:**
+# **Answer: 
+# 1. The Sobol results rank T_cool as the most important input, followed by T_feed, Ea, log10_A, and tau. This agrees with the Morris results from Task 3. Morris was good enough to identify the most important inputs, even though it used fewer model runs.
+#
+# 2. The largest gap between ST and S1 is for T_cool, which means its effect on conversion includes a large contribution from interactions with other inputs.
+#
+# 3. Compared to the local sensitivity results in Task 2(b), T_cool shows the biggest difference in ranking because it had a much smaller effect in the local analysis but is the most important input in the Sobol analysis. This is because local sensitivity only looks at small changes around one point, while Sobol considers changes across the full input ranges.
+#
+# 4. The largest second-order interaction is between dH and tau, with an S2 value of 0.0268 and a confidence interval from -0.0071 to 0.0607. Since this interval includes zero, the interaction is not clearly different from zero. Physically, enthalpy affects how the reaction changes with temperature, while tau affects how long the reaction takes place, so they may influence conversion together.**
 
 # %% [markdown]
 # ## Task 5. Can we fix the least influential inputs?
