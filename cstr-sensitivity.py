@@ -370,11 +370,23 @@ from SALib.sample import morris as morris_sample
 from SALib.analyze import morris as morris_analyze
 from SALib.plotting import morris as morris_plot
 
-# your code here
+morris_X = morris_sample.sample(problem, N=100, num_levels=4, seed=2026)
+print(len(morris_X))
+morris_Y, morris_T = run_model(morris_X)
+Si_morris = morris_analyze.analyze(problem, morris_X, morris_Y, num_levels=4, seed=2026)
+
+for i, name in enumerate(problem['names']):
+    print(f"{name:10s} mu={Si_morris['mu'][i]:+.4f}  mu*={Si_morris['mu_star'][i]:.4f}  sigma={Si_morris['sigma'][i]:.4f}")
+
+fig, ax = plt.subplots()
+morris_plot.horizontal_bar_plot(ax, Si_morris)
+
+fig, ax = plt.subplots()
+morris_plot.covariance_plot(ax, Si_morris)
 
 
 # %% [markdown]
-# **Answer:**
+# **Answer: The Morris method used 100 trajectories with 4 levels, resulting in 1,300 model runs. The results show that T_cool and T_feed have the highest $\mu^*$ values, followed by Ea and log10_A. This means these inputs have the greatest effect on conversion. Parameters such as W_stir, rho_cp, and area have very small $\mu^*$ values, so they are good candidates for fixing to reduce the number of inputs in the model. All inputs have σ values larger than their $\mu^*$ values. This suggests that the effects of these inputs change depending on where they are tested within their ranges, possibly due to nonlinear behavior or interactions with other inputs.**
 
 # %% [markdown]
 # ## Task 4. Sobol indices
