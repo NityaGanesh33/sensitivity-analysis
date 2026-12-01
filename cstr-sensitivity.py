@@ -472,9 +472,38 @@ print(f"\nLargest S2 (dH x tau): {S2:.4f} +/- {conf:.4f} -> [{S2 - conf:.4f}, {S
 #    reduced model?
 
 # %%
+fixed_idx = [i for i, st in enumerate(Si_sobol['ST']) if st < 0.03]
+fixed_names = [problem['names'][i] for i in fixed_idx]
+print("Fixed inputs:", fixed_names)
+
+reduced = sobol_X.copy()
+for i, name in zip(fixed_idx, fixed_names):
+    reduced[:, i] = base[name]
+
+reduced_Y, _ = run_model(reduced)
+
+fig, ax = plt.subplots(figsize=(6, 6))
+ax.scatter(sobol_Y, reduced_Y, s=2, alpha=0.15)
+ax.plot([0, 1], [0, 1], 'r--', label='y = x')
+ax.set_xlabel('Full model conversion')
+ax.set_ylabel('Reduced model conversion')
+ax.legend()
+
+agreement = 1 - np.sum((sobol_Y - reduced_Y)**2) / np.sum((sobol_Y - sobol_Y.mean())**2)
+rough_check = 1 - np.sum(Si_sobol['ST'][fixed_idx])
+print(f"Agreement score: {agreement:.4f}")
+print(f"1 - sum(ST_fixed): {rough_check:.4f}")
+
+diffs = np.abs(sobol_Y - reduced_Y)
+worst = np.argmax(diffs)
+print(f"Max diff: {diffs[worst]:.4f} (Full = {sobol_Y[worst]:.4f}, Reduced = {reduced_Y[worst]:.4f})")
 
 # %% [markdown]
-# **Answer:**
+# **Answer: I fixed the five inputs with a total-order index ($S_T$) below 0.03 at their base values: `dS`, `U`, `area`, `rho_cp`, and `W_stir`. The agreement score between the full model and this reduced model is 0.9172, which is very close to the rough check of $1 - \sum S_{T,\text{fixed}} = 0.9099$.
+#
+# The largest difference for a single row is 0.7934. For this specific sample, the full model predicted a conversion of 0.0333 (unignited), while the reduced model predicted 0.8267 (ignited).
+#
+# Because most points in the scatter plot sit close to the $y = x$ line, we can trust this reduced 7-input model for general trends, average conversion, and screening across wide operating ranges. However, we should not trust it near the sharp ignition threshold or for safety-critical single-point predictions, because small changes in fixed heat-transfer parameters like `U` and `area` can cause the reactor to flip suddenly between unignited and ignited states.**
 
 # %% [markdown]
 # ## Task 6. What should you measure better? It depends how you run the reactor
