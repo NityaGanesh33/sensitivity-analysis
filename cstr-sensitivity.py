@@ -525,6 +525,34 @@ print(f"Max diff: {diffs[worst]:.4f} (Full = {sobol_Y[worst]:.4f}, Reduced = {re
 # Keep the conversion for Sobol analysis.
 
 # %%
+names_6 = ['log10_A', 'Ea', 'dH', 'dS', 'U', 'rho_cp']
+idx_6 = [problem['names'].index(name) for name in names_6]
+problem_6 = {
+    'num_vars': len(names_6),
+    'names': names_6,
+    'bounds': [problem['bounds'][i] for i in idx_6],
+}
+
+X6 = sobol_sample.sample(problem_6, 1024, calc_second_order=False, seed=2026)
+
+temps = [325, 350, 373]
+ST_table = {}
+
+for T_c in temps:
+    Y6 = np.zeros(len(X6))
+    for k, row in enumerate(X6):
+        inputs = base.copy()
+        inputs['T_cool'] = T_c
+        inputs.update(zip(names_6, row))
+        Y6[k] = cstr_steady_state(**inputs)[0]
+    Si6 = sobol_analyze.analyze(problem_6, Y6, calc_second_order=False, seed=2026)
+    ST_table[T_c] = Si6['ST']
+
+print(f"{'Input':10s} {'325 K':>8s} {'350 K':>8s} {'373 K':>8s}")
+for i, name in enumerate(names_6):
+    print(f"{name:10s} {ST_table[325][i]:8.4f} {ST_table[350][i]:8.4f} {ST_table[373][i]:8.4f}")
+
+
 
 # %% [markdown]
 # **(b)** Which property would you prioritize for measurement with cold coolant? With coolant
@@ -532,7 +560,9 @@ print(f"Max diff: {diffs[worst]:.4f} (Full = {sobol_Y[worst]:.4f}, Reduced = {re
 # give the lowest measurement priority across these three settings?
 
 # %% [markdown]
-# **Answer:**
+# **Answer: With cold coolant (`325 K`), I would prioritize measuring `Ea` ($S_T = 0.6403$) and `log10_A` ($S_T = 0.6299$). At low temperatures, the reaction is slow and kinetically limited, so conversion depends mainly on the Arrhenius rate parameters.
+#
+# With coolant near boiling (`373 K`), I would prioritize measuring `dH` ($S_T = 0.6020$, followed by `dS` at $S_T = 0.1579$). At high temperatures, the reaction rate is fast enough to approach thermodynamic equilibrium, and for an exothermic reaction, conversion is limited by the equilibrium constant and heat release rather than forward kinetics.**
 
 # %% [markdown]
 # **(c)** Would you run the reactor at the coolant temperature that gave the highest conversion
@@ -541,7 +571,11 @@ print(f"Max diff: {diffs[worst]:.4f} (Full = {sobol_Y[worst]:.4f}, Reduced = {re
 # the coolant temperature 10 K from that optimum.
 
 # %% [markdown]
-# **Answer:**
+# **Answer: No, I would not run the reactor right at the Task 1 optimum (`367 K`). Based on the Task 1 sweep, lowering the coolant temperature by `10 K` (from `367 K` to `357 K`) only loses about `1` to `2` percentage points of conversion because the conversion curve is very flat near the peak.
+#
+# Two reasons for caution:
+# 1. **Unmodeled coolant boiling:** Operating at `367 K` leaves only a `6 K` safety margin below the `373 K` boiling limit. A small upward temperature disturbance or hot spot could boil the coolant, forming vapor bubbles that reduce heat transfer (`U`) and risk thermal runaway.
+# 2. **High sensitivity to uncertain thermodynamics:** Running hotter pushes the reactor into a regime where conversion depends heavily on uncertain thermodynamic properties (`dH` and `dS`), while offering almost no extra conversion compared to a safer, slightly cooler setpoint.**
 
 # %% [markdown]
 # ---
